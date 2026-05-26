@@ -1,7 +1,6 @@
 import korlibs.datastructure.iterators.*
 import korlibs.event.*
 import korlibs.image.atlas.*
-import korlibs.image.bitmap.*
 import korlibs.image.color.*
 import korlibs.image.format.*
 import korlibs.image.tiles.tiled.*
@@ -30,20 +29,20 @@ class GameScene : Scene() {
     private lateinit var state: GameState
     private lateinit var tilemap: TiledMap
     private lateinit var vampireSprites: ImageDataContainer
-    private lateinit var hunterBitmap: Bitmap
-    private lateinit var enemyBitmap: Bitmap
 
     override suspend fun SContainer.sceneInit() {
         state = saveRepository.loadOrDefault()
+        if (!RookvaleNavigation.canStandAt(Point(state.playerX, state.playerY))) {
+            state.playerX = 335.0
+            state.playerY = 272.0
+        }
         tilemap = resourcesVfs[GameCatalog.areas[state.mapId]?.mapPath ?: GameCatalog.defaultArea.mapPath].readTiledMap(atlas = atlas)
         vampireSprites = resourcesVfs["vampire.ase"].readImageDataContainer(ASE.toProps(), atlas = atlas)
-        hunterBitmap = resourcesVfs["HunterAssets/player_32.png"].readBitmap()
-        enemyBitmap = resourcesVfs["HunterAssets/zumbi_0.png"].readBitmap()
     }
 
     override suspend fun SContainer.sceneMain() {
         container {
-            lateinit var player: Image
+            lateinit var player: ImageDataView
             lateinit var tiledMapView: TiledMapView
             val enemies = arrayListOf<EnemyActor>()
             val interactables = arrayListOf<WorldInteractable>()
@@ -68,9 +67,7 @@ class GameScene : Scene() {
                 spawnCampaignEnemies(charactersLayer, enemies)
 
                 val startPos = tiledMapView["start"].firstOrNull?.pos ?: Point(state.playerX, state.playerY)
-                player = charactersLayer.image(hunterBitmap) {
-                    smoothing = false
-                    scale(0.5)
+                player = charactersLayer.imageDataView(vampireSprites["vampire"], "down", playing = false, smoothing = false) {
                     xy(if (state.playerX > 0.0) state.playerX else startPos.x, if (state.playerY > 0.0) state.playerY else startPos.y)
                     name = "Vera Cross"
                 }
@@ -164,11 +161,12 @@ class GameScene : Scene() {
                         facing = direction
                         val speed = if (combat.isDodging) 4.8 else 2.0
                         val dpos = Point(direction.dx, direction.dy).normalized * (speed * (dt / 16.0.milliseconds))
-                        player.moveWithHitTestable(tiledMapView, dpos.x, dpos.y)
+                        player.tryMoveInRookvale(tiledMapView, dpos.x, dpos.y)
+                        player.animation = direction.animationName
                     }
 
                     if (input.justPressed(Key.SPACE) && combat.tryDodge(state)) {
-                        player.moveWithHitTestable(tiledMapView, facing.dx * 26.0, facing.dy * 26.0)
+                        player.tryMoveInRookvale(tiledMapView, facing.dx * 26.0, facing.dy * 26.0)
                     }
 
                     if (input.justPressed(Key.J)) {
@@ -199,7 +197,14 @@ class GameScene : Scene() {
                         }
                     }
 
+                    ui.setPrompt(interactionPrompt(mapEvents.nearest(Point(player.x, player.y), interactables), state))
                     updateEnemyActors(seconds, Point(player.x, player.y), enemies, tiledMapView, state, combat.isDodging, ::defeatEnemy)
+                    if (direction != Direction.NONE) {
+                        player.play()
+                    } else {
+                        player.stop()
+                        player.rewind()
+                    }
                 }
 
                 enemies.fastForEach { enemy ->
@@ -274,7 +279,8 @@ class GameScene : Scene() {
             type = InteractableType.EXIT,
             position = Point(768, 228),
             requiresFlag = "rookvale_thrall_slain",
-            dialogueId = "road_gate"
+            dialogueId = "road_gate",
+            targetMap = "haunted_road"
         )
     }
 
@@ -289,9 +295,7 @@ class GameScene : Scene() {
                     xy(position)
                 }
             } else {
-                charactersLayer.image(enemyBitmap) {
-                    smoothing = false
-                    scale(0.5)
+                charactersLayer.imageDataView(vampireSprites["vamp"], "down", playing = true, smoothing = false) {
                     xy(position)
                 }
             }

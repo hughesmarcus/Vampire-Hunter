@@ -54,6 +54,7 @@ class RpgUi(
     private val hudText: Text
     private val questText: Text
     private val messageText: Text
+    private val promptText: Text
     private val dialoguePanel: Container
     private val dialogueSpeaker: Text
     private val dialogueLine: Text
@@ -73,6 +74,9 @@ class RpgUi(
         }
         messageText = root.text("", textSize = 8.0, color = Colors["#ffd36b"]) {
             xy(4, 34)
+        }
+        promptText = root.text("", textSize = 8.0, color = Colors["#ffffff"]) {
+            xy(72, 238)
         }
 
         dialoguePanel = root.container {
@@ -127,6 +131,10 @@ class RpgUi(
 
     fun setMessage(message: String) {
         messageText.text = message
+    }
+
+    fun setPrompt(message: String) {
+        promptText.text = message
     }
 
     fun setMenuVisible(visible: Boolean) {

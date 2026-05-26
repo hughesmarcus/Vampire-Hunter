@@ -5,6 +5,51 @@ import korlibs.math.geom.*
 import korlibs.math.geom.collider.*
 import kotlin.math.*
 
+val Direction.animationName: String get() = when (this) {
+    Direction.UP -> "up"
+    Direction.RIGHT -> "right"
+    Direction.DOWN -> "down"
+    Direction.LEFT -> "left"
+    Direction.NONE -> "down"
+}
+
+object RookvaleNavigation {
+    private val worldBounds = Rectangle(196.0, 72.0, 612.0, 382.0)
+    private val blocked = listOf(
+        Rectangle(350.0, 78.0, 300.0, 186.0),
+        Rectangle(188.0, 398.0, 370.0, 150.0),
+        Rectangle(636.0, 398.0, 185.0, 150.0),
+        Rectangle(760.0, 72.0, 48.0, 122.0)
+    )
+
+    fun canStandAt(point: Point): Boolean {
+        return point in worldBounds && blocked.none { point in it }
+    }
+}
+
+fun interactionPrompt(action: WorldInteractable?, state: GameState): String {
+    return when {
+        action == null -> ""
+        action.type == InteractableType.EXIT && action.requiresFlag !in state.flags -> "Defeat the red-caped thrall to open the east road"
+        action.type == InteractableType.EXIT -> "Press E: leave Rookvale for Act II"
+        action.type == InteractableType.CHEST && action.setsFlag in state.flags -> ""
+        action.type == InteractableType.CHEST -> "Press E: open chest"
+        action.type == InteractableType.SAVE -> "Press E: save at lantern"
+        action.type == InteractableType.NPC -> "Press E: talk"
+        else -> "Press E: interact"
+    }
+}
+
+fun View.tryMoveInRookvale(collider: HitTestable, dx: Double, dy: Double): Boolean {
+    val old = pos
+    moveWithHitTestable(collider, dx, dy)
+    if (!RookvaleNavigation.canStandAt(pos)) {
+        pos = old
+        return false
+    }
+    return pos != old
+}
+
 fun updateEnemyActors(
     seconds: Double,
     playerPos: Point,
@@ -22,7 +67,7 @@ fun updateEnemyActors(
         val distance = hypot(dx, dy)
         if (distance < enemy.definition.aggroRange && distance > 8.0) {
             val step = Point(dx / distance, dy / distance) * (enemy.definition.speed * seconds)
-            actor.view.moveWithHitTestable(collider, step.x, step.y)
+            actor.view.tryMoveInRookvale(collider, step.x, step.y)
             enemy.position = Point(actor.view.x, actor.view.y)
         }
         enemy.attackTimer = max(0.0, enemy.attackTimer - seconds)
@@ -64,6 +109,10 @@ fun handleInteraction(
         }
         InteractableType.EXIT -> {
             if ("rookvale_thrall_slain" in state.flags) {
+                state.mapId = action.targetMap ?: "haunted_road"
+                state.playerX = 335.0
+                state.playerY = 272.0
+                action.dialogueId?.let { dialogueSystem.open("haunted_road_unlocked") }
                 flash("Act II route unlocked: Haunted Road.")
             } else {
                 action.dialogueId?.let { dialogueSystem.open(it) }

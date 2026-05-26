@@ -167,7 +167,7 @@ object GameCatalog {
             id = "rookvale_intro",
             title = "Act I: Bells Over Rookvale",
             act = 1,
-            description = "Speak to the watch, load silver rounds, and destroy the red-caped thrall near the east road.",
+            description = "Speak to the watch, load silver rounds, destroy the red-caped thrall, then press E at the east road gate.",
             rewardXp = 90,
             rewardSilver = 35,
             setsFlag = "rookvale_thrall_slain",
@@ -189,11 +189,11 @@ object GameCatalog {
             speaker = "Rookvale Watch",
             lines = listOf(
                 "Hunter! The night is kicking in the doors.",
-                "Take the east road. Cut down the red-caped thrall and the village lives to see dawn."
+                "Take the east road. Cut down the red-caped thrall, then press E at the red gate to leave Rookvale."
             ),
             choices = listOf(
                 DialogueChoice("Accept contract", "The contract is yours. Steel for the close ones, silver for the loud ones.", startsQuestId = "rookvale_intro"),
-                DialogueChoice("Ask about the road", "The old gate opens only after the thrall falls. Superstition? Sure. Also true.")
+                DialogueChoice("Ask about the road", "Head east until you see the red road marker. The old gate opens only after the thrall falls.")
             )
         ),
         "save_lantern" to DialogueDefinition(
@@ -204,7 +204,12 @@ object GameCatalog {
         "road_gate" to DialogueDefinition(
             id = "road_gate",
             speaker = "East Road Gate",
-            lines = listOf("A blood ward snarls across the road. The red-caped thrall anchors it.")
+            lines = listOf("A blood ward snarls across the road. Kill the red-caped thrall, then press E here to leave Rookvale.")
+        ),
+        "haunted_road_unlocked" to DialogueDefinition(
+            id = "haunted_road_unlocked",
+            speaker = "East Road Gate",
+            lines = listOf("The ward splits open. Vera leaves Rookvale for the Haunted Road. Act II is unlocked.")
         )
     )
 

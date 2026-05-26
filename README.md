@@ -26,4 +26,3 @@ A pulp monster-hunt action RPG built with Korge. Play as Vera Cross, a sword-and
 
 - Vampire sprites: <http://finalbossblues.com/timefantasy/freebies/evil-transforming-vampires/> by despain, Jason
 - Original tileset: <https://opengameart.org/content/basic-map-32x32-by-ivan-voirol> by Ivan Voirol
-- Hunter/zombie prototype sprites: <https://opengameart.org/content/top-down-shooter-and-zombie>, CC0

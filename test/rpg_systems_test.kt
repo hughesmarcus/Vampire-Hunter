@@ -72,6 +72,32 @@ class RpgSystemsTest {
         )
         handleInteraction(gate, state, dialogue, quests, inventory, {}, flashes::add)
         assertEquals("Act II route unlocked: Haunted Road.", flashes.last())
+        assertEquals("haunted_road", state.mapId)
+    }
+
+    @Test
+    fun rookvaleNavigationBlocksWaterAndBuildings() {
+        assertTrue(RookvaleNavigation.canStandAt(Point(335, 272)), "start point should be walkable")
+        assertFalse(RookvaleNavigation.canStandAt(Point(450, 120)), "inn/building should block movement")
+        assertFalse(RookvaleNavigation.canStandAt(Point(300, 430)), "water should block movement")
+        assertFalse(RookvaleNavigation.canStandAt(Point(100, 100)), "outside map bounds should block movement")
+    }
+
+    @Test
+    fun exitPromptExplainsHowToLeaveFirstArea() {
+        val gate = WorldInteractable(
+            id = "road_gate",
+            type = InteractableType.EXIT,
+            position = Point.ZERO,
+            requiresFlag = "rookvale_thrall_slain"
+        )
+        assertEquals(
+            "Defeat the red-caped thrall to open the east road",
+            interactionPrompt(gate, GameState())
+        )
+        val state = GameState()
+        state.flags += "rookvale_thrall_slain"
+        assertEquals("Press E: leave Rookvale for Act II", interactionPrompt(gate, state))
     }
 
     @Test
