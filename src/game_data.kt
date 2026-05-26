@@ -121,37 +121,37 @@ object GameCatalog {
             id = "blood_thrall",
             name = "Blood Thrall",
             maxHp = 34,
-            damage = 8,
+            damage = 4,
             xpReward = 18,
             silverReward = 5,
-            speed = 28.0,
-            aggroRange = 110.0,
+            speed = 18.0,
+            aggroRange = 92.0,
             attackRange = 18.0,
-            attackCooldown = 0.9
+            attackCooldown = 1.25
         ),
         "road_stalker" to EnemyDefinition(
             id = "road_stalker",
             name = "Road Stalker",
             maxHp = 46,
-            damage = 10,
+            damage = 6,
             xpReward = 26,
             silverReward = 8,
-            speed = 24.0,
-            aggroRange = 120.0,
+            speed = 18.0,
+            aggroRange = 104.0,
             attackRange = 18.0,
-            attackCooldown = 1.0
+            attackCooldown = 1.3
         ),
         "act1_thrall_boss" to EnemyDefinition(
             id = "act1_thrall_boss",
             name = "The Red-Caped Thrall",
             maxHp = 95,
-            damage = 14,
+            damage = 9,
             xpReward = 70,
             silverReward = 30,
-            speed = 20.0,
+            speed = 16.0,
             aggroRange = 150.0,
             attackRange = 22.0,
-            attackCooldown = 0.8,
+            attackCooldown = 1.05,
             boss = true
         )
     )

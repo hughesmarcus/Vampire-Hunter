@@ -14,7 +14,12 @@ val Direction.animationName: String get() = when (this) {
 }
 
 object RookvaleNavigation {
-    private val worldBounds = Rectangle(196.0, 72.0, 612.0, 382.0)
+    private val walkable = listOf(
+        Rectangle(196.0, 224.0, 408.0, 174.0),
+        Rectangle(604.0, 224.0, 140.0, 190.0),
+        Rectangle(704.0, 224.0, 104.0, 174.0),
+        Rectangle(380.0, 332.0, 116.0, 72.0)
+    )
     private val blocked = listOf(
         Rectangle(350.0, 78.0, 300.0, 186.0),
         Rectangle(188.0, 398.0, 370.0, 150.0),
@@ -23,7 +28,7 @@ object RookvaleNavigation {
     )
 
     fun canStandAt(point: Point): Boolean {
-        return point in worldBounds && blocked.none { point in it }
+        return walkable.any { point in it } && blocked.none { point in it }
     }
 }
 
@@ -47,9 +52,18 @@ fun interactionPrompt(action: WorldInteractable?, state: GameState): String {
     }
 }
 
+fun defaultObjectiveHint(state: GameState): String {
+    return when {
+        state.mapId == "rookvale" && "rookvale_thrall_slain" in state.flags -> "Go east to the EAST ROAD sign, then press E."
+        state.mapId == "rookvale" -> "Talk to the Rookvale Watch west of the lantern."
+        state.mapId == "haunted_road" -> "Follow the road east toward the chapel marker."
+        else -> "Hunt the next contract."
+    }
+}
+
 fun View.tryMoveInRookvale(collider: HitTestable, dx: Double, dy: Double): Boolean {
     val old = pos
-    moveWithHitTestable(collider, dx, dy)
+    pos = Point(x + dx, y + dy)
     if (!RookvaleNavigation.canStandAt(pos)) {
         pos = old
         return false

@@ -85,14 +85,14 @@ class CombatSystem {
         dodgeTimer = max(0.0, dodgeTimer - seconds)
     }
 
-    fun trySwordAttack(player: Point, facing: Direction, enemies: List<EnemyRuntime>): Int {
+    fun trySwordAttack(player: Point, facing: Direction, enemies: List<EnemyRuntime>, damage: Int = GameCatalog.weapons.getValue("hunter_sword").damage): Int {
         if (swordCooldown > 0.0 || facing == Direction.NONE) return 0
         val sword = GameCatalog.weapons.getValue("hunter_sword")
         swordCooldown = sword.cooldown
         var hits = 0
         enemies.forEach { enemy ->
-            if (!enemy.defeated && isInFrontArc(player, facing, enemy.position, sword.range, 22.0)) {
-                enemy.hp -= sword.damage
+            if (!enemy.defeated && isInFrontArc(player, facing, enemy.position, sword.range, 28.0)) {
+                enemy.hp -= damage
                 enemy.justHitTimer = 0.12
                 hits += 1
             }
@@ -104,24 +104,24 @@ class CombatSystem {
         val sword = GameCatalog.weapons.getValue("hunter_sword")
         if (swordCooldown > 0.0 || facing == Direction.NONE) return 0
         if (!state.stats.spendStamina(sword.staminaCost)) return 0
-        return trySwordAttack(player, facing, enemies)
+        return trySwordAttack(player, facing, enemies, state.stats.swordDamage)
     }
 
-    fun tryPistolShot(player: Point, facing: Direction, enemies: List<EnemyRuntime>): EnemyRuntime? {
+    fun tryPistolShot(player: Point, facing: Direction, enemies: List<EnemyRuntime>, damage: Int = GameCatalog.weapons.getValue("silver_pistol").damage): EnemyRuntime? {
         if (pistolCooldown > 0.0 || facing == Direction.NONE) return null
         pistolCooldown = GameCatalog.weapons.getValue("silver_pistol").cooldown
         return enemies
-            .filter { !it.defeated && isInFrontArc(player, facing, it.position, GameCatalog.weapons.getValue("silver_pistol").range, 12.0) }
+            .filter { !it.defeated && isInFrontArc(player, facing, it.position, GameCatalog.weapons.getValue("silver_pistol").range, 28.0) }
             .minByOrNull { distance(player, it.position) }
             ?.also {
-                it.hp -= GameCatalog.weapons.getValue("silver_pistol").damage
+                it.hp -= damage
                 it.justHitTimer = 0.12
             }
     }
 
     fun tryPistolShot(state: GameState, player: Point, facing: Direction, enemies: List<EnemyRuntime>): EnemyRuntime? {
         if (pistolCooldown > 0.0 || facing == Direction.NONE || state.stats.ammo <= 0) return null
-        val hit = tryPistolShot(player, facing, enemies)
+        val hit = tryPistolShot(player, facing, enemies, state.stats.pistolDamage)
         state.stats.ammo -= 1
         return hit
     }

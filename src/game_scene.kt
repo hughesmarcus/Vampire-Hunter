@@ -55,7 +55,7 @@ class GameScene : Scene() {
             val input = EdgeInput(stage!!)
             val huntLog = HuntLog()
             huntLog.record("Entered ${areaTitle(state.mapId)}.")
-            huntLog.record("E interacts. Red gates move the campaign forward.")
+            huntLog.record(defaultObjectiveHint(state))
 
             val cameraContainer = cameraContainer(
                 Size(views.actualVirtualWidth, 256),
@@ -261,6 +261,7 @@ class GameScene : Scene() {
                 id = obj.name.ifBlank { "rookvale_watch" },
                 type = InteractableType.NPC,
                 position = Point(npc.x, npc.y),
+                radius = 90.0,
                 dialogueId = "rookvale_watch"
             )
         }
@@ -297,13 +298,16 @@ class GameScene : Scene() {
             dialogueId = "save_lantern"
         )
 
-        charactersLayer.solidRect(16, 8, Colors["#a03d30"]) {
-            xy(760, 224)
+        charactersLayer.text("EAST ROAD", textSize = 8.0, color = Colors["#ffd36b"]) {
+            xy(724, 207)
+        }
+        charactersLayer.solidRect(34, 14, Colors["#a03d30"]) {
+            xy(748, 222)
         }
         interactables += WorldInteractable(
             id = "road_gate",
             type = InteractableType.EXIT,
-            position = Point(768, 228),
+            position = Point(765, 229),
             requiresFlag = "rookvale_thrall_slain",
             dialogueId = "road_gate",
             targetMap = "haunted_road"
@@ -326,6 +330,9 @@ class GameScene : Scene() {
 
         charactersLayer.solidRect(18, 10, Colors["#5e6b7d"]) {
             xy(690, 224)
+        }
+        charactersLayer.text("CHAPEL", textSize = 8.0, color = Colors["#ffd36b"]) {
+            xy(676, 207)
         }
         interactables += WorldInteractable(
             id = "chapel_marker",

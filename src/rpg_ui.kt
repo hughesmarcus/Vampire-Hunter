@@ -78,8 +78,12 @@ class RpgUi(
         messageText = root.text("", textSize = 8.0, color = Colors["#ffd36b"]) {
             xy(4, 30)
         }
+        root.solidRect(256, 43, Colors["#090710"]) {
+            xy(0, 198)
+            alpha = 0.72
+        }
         logText = root.text("", textSize = 7.0, color = Colors["#d7c8a0"]) {
-            xy(4, 204)
+            xy(4, 202)
         }
         promptText = root.text("", textSize = 8.0, color = Colors["#ffffff"]) {
             xy(48, 238)

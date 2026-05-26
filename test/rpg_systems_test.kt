@@ -90,8 +90,24 @@ class RpgSystemsTest {
     fun rookvaleNavigationBlocksWaterAndBuildings() {
         assertTrue(RookvaleNavigation.canStandAt(Point(335, 272)), "start point should be walkable")
         assertFalse(RookvaleNavigation.canStandAt(Point(450, 120)), "inn/building should block movement")
+        assertFalse(RookvaleNavigation.canStandAt(Point(650, 430)), "river below bridge should block movement")
+        assertTrue(RookvaleNavigation.canStandAt(Point(650, 365)), "bridge corridor should allow crossing the river")
         assertFalse(RookvaleNavigation.canStandAt(Point(300, 430)), "water should block movement")
         assertFalse(RookvaleNavigation.canStandAt(Point(100, 100)), "outside map bounds should block movement")
+    }
+
+    @Test
+    fun defaultObjectiveHintExplainsOpeningRoute() {
+        assertEquals(
+            "Talk to the Rookvale Watch west of the lantern.",
+            defaultObjectiveHint(GameState())
+        )
+        val state = GameState()
+        state.flags += "rookvale_thrall_slain"
+        assertEquals(
+            "Go east to the EAST ROAD sign, then press E.",
+            defaultObjectiveHint(state)
+        )
     }
 
     @Test
@@ -112,10 +128,23 @@ class RpgSystemsTest {
     }
 
     @Test
+    fun openingNpcCanBeReachedFromDefaultStart() {
+        val events = MapEventSystem()
+        val watch = WorldInteractable(
+            id = "rookvale_watch",
+            type = InteractableType.NPC,
+            position = Point(251.833, 268.167),
+            radius = 90.0
+        )
+
+        assertSame(watch, events.nearest(Point(335, 272), listOf(watch)))
+    }
+
+    @Test
     fun swordAndPistolDamageEnemiesInFacingArc() {
         val state = GameState()
         val combat = CombatSystem()
-        val enemy = EnemyRuntime(GameCatalog.enemies.getValue("blood_thrall"), Point(20, 0))
+        val enemy = EnemyRuntime(GameCatalog.enemies.getValue("blood_thrall"), Point(20, 14))
         val missed = EnemyRuntime(GameCatalog.enemies.getValue("blood_thrall"), Point(-20, 0))
         assertEquals(1, combat.trySwordAttack(state, Point(0, 0), Direction.RIGHT, listOf(enemy, missed)))
         assertTrue(enemy.hp < enemy.definition.maxHp)
@@ -126,6 +155,22 @@ class RpgSystemsTest {
         val hit = combat.tryPistolShot(state, Point(0, 0), Direction.RIGHT, listOf(enemy, missed))
         assertSame(enemy, hit)
         assertEquals(ammoBefore - 1, state.stats.ammo)
+    }
+
+    @Test
+    fun combatUsesProgressionDamageStats() {
+        val state = GameState()
+        state.stats.swordDamage = 30
+        state.stats.pistolDamage = 25
+        val combat = CombatSystem()
+        val swordTarget = EnemyRuntime(GameCatalog.enemies.getValue("blood_thrall"), Point(20, 0))
+        combat.trySwordAttack(state, Point(0, 0), Direction.RIGHT, listOf(swordTarget))
+        assertEquals(swordTarget.definition.maxHp - 30, swordTarget.hp)
+
+        combat.update(1.0)
+        val pistolTarget = EnemyRuntime(GameCatalog.enemies.getValue("blood_thrall"), Point(40, 16))
+        combat.tryPistolShot(state, Point(0, 0), Direction.RIGHT, listOf(pistolTarget))
+        assertEquals(pistolTarget.definition.maxHp - 25, pistolTarget.hp)
     }
 
     @Test
