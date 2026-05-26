@@ -47,6 +47,7 @@ class RpgSystemsTest {
         val quests = QuestSystem(GameCatalog.quests)
         val dialogue = DialogueSystem(GameCatalog.dialogues)
         val flashes = arrayListOf<String>()
+        val transitions = arrayListOf<String>()
 
         val chest = WorldInteractable(
             id = "rookvale_chest",
@@ -70,9 +71,19 @@ class RpgSystemsTest {
             requiresFlag = "rookvale_thrall_slain",
             dialogueId = "road_gate"
         )
-        handleInteraction(gate, state, dialogue, quests, inventory, {}, flashes::add)
-        assertEquals("Act II route unlocked: Haunted Road.", flashes.last())
+        handleInteraction(gate, state, dialogue, quests, inventory, {}, flashes::add, transitions::add)
+        assertEquals("Entering Haunted Road.", flashes.last())
         assertEquals("haunted_road", state.mapId)
+        assertEquals(listOf("haunted_road"), transitions)
+    }
+
+    @Test
+    fun huntLogKeepsRecentActionResults() {
+        val log = HuntLog(capacity = 2)
+        log.record("Opened chest.")
+        log.record("Saber hit x1.")
+        log.record("Entering Haunted Road.")
+        assertEquals(listOf("Saber hit x1.", "Entering Haunted Road."), log.lines())
     }
 
     @Test
@@ -97,7 +108,7 @@ class RpgSystemsTest {
         )
         val state = GameState()
         state.flags += "rookvale_thrall_slain"
-        assertEquals("Press E: leave Rookvale for Act II", interactionPrompt(gate, state))
+        assertEquals("Press E: travel to Haunted Road", interactionPrompt(gate, state))
     }
 
     @Test

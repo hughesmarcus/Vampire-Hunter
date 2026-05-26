@@ -27,11 +27,18 @@ object RookvaleNavigation {
     }
 }
 
+fun campaignStartPoint(areaId: String): Point = when (areaId) {
+    "haunted_road" -> Point(248, 270)
+    else -> Point(335, 272)
+}
+
+fun areaTitle(areaId: String): String = GameCatalog.areas[areaId]?.title ?: areaId
+
 fun interactionPrompt(action: WorldInteractable?, state: GameState): String {
     return when {
         action == null -> ""
         action.type == InteractableType.EXIT && action.requiresFlag !in state.flags -> "Defeat the red-caped thrall to open the east road"
-        action.type == InteractableType.EXIT -> "Press E: leave Rookvale for Act II"
+        action.type == InteractableType.EXIT -> "Press E: travel to ${areaTitle(action.targetMap ?: "haunted_road")}"
         action.type == InteractableType.CHEST && action.setsFlag in state.flags -> ""
         action.type == InteractableType.CHEST -> "Press E: open chest"
         action.type == InteractableType.SAVE -> "Press E: save at lantern"
@@ -86,7 +93,8 @@ fun handleInteraction(
     questSystem: QuestSystem,
     inventorySystem: InventorySystem,
     saveGame: (String) -> Unit,
-    flash: (String) -> Unit
+    flash: (String) -> Unit,
+    changeArea: (String) -> Unit = {}
 ) {
     if (action.requiresFlag != null && action.requiresFlag !in state.flags) {
         action.dialogueId?.let { dialogueSystem.open(it) } ?: flash("A stronger curse bars the way.")
@@ -109,11 +117,14 @@ fun handleInteraction(
         }
         InteractableType.EXIT -> {
             if ("rookvale_thrall_slain" in state.flags) {
-                state.mapId = action.targetMap ?: "haunted_road"
-                state.playerX = 335.0
-                state.playerY = 272.0
+                val targetMap = action.targetMap ?: "haunted_road"
+                val start = campaignStartPoint(targetMap)
+                state.mapId = targetMap
+                state.playerX = start.x
+                state.playerY = start.y
                 action.dialogueId?.let { dialogueSystem.open("haunted_road_unlocked") }
-                flash("Act II route unlocked: Haunted Road.")
+                flash("Entering ${areaTitle(targetMap)}.")
+                changeArea(targetMap)
             } else {
                 action.dialogueId?.let { dialogueSystem.open(it) }
             }

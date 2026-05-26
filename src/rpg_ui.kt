@@ -48,12 +48,15 @@ class EdgeInput(private val stage: Stage) {
 class RpgUi(
     root: Container,
     private val stateProvider: () -> GameState,
+    private val areaProvider: () -> String,
     private val activeQuestProvider: () -> String,
-    private val inventoryProvider: () -> String
+    private val inventoryProvider: () -> String,
+    private val logProvider: () -> List<String>
 ) {
     private val hudText: Text
     private val questText: Text
     private val messageText: Text
+    private val logText: Text
     private val promptText: Text
     private val dialoguePanel: Container
     private val dialogueSpeaker: Text
@@ -63,7 +66,7 @@ class RpgUi(
     private val menuText: Text
 
     init {
-        root.solidRect(256, 31, Colors["#120d14"]) {
+        root.solidRect(256, 40, Colors["#120d14"]) {
             alpha = 0.88
         }
         hudText = root.text("", textSize = 8.0, color = Colors["#f4e7d0"]) {
@@ -73,10 +76,13 @@ class RpgUi(
             xy(4, 18)
         }
         messageText = root.text("", textSize = 8.0, color = Colors["#ffd36b"]) {
-            xy(4, 34)
+            xy(4, 30)
+        }
+        logText = root.text("", textSize = 7.0, color = Colors["#d7c8a0"]) {
+            xy(4, 204)
         }
         promptText = root.text("", textSize = 8.0, color = Colors["#ffffff"]) {
-            xy(72, 238)
+            xy(48, 238)
         }
 
         dialoguePanel = root.container {
@@ -115,8 +121,11 @@ class RpgUi(
     fun refresh() {
         val state = stateProvider()
         hudText.text = "HP ${state.stats.hp}/${state.stats.maxHp}  STA ${state.stats.stamina.roundToInt()}/${state.stats.maxStamina.roundToInt()}  Ammo ${state.stats.ammo}/${state.stats.maxAmmo}  Silver ${state.stats.silver}"
-        questText.text = "Lv ${state.stats.level}  XP ${state.stats.xp}/${state.stats.xpToNext}  ${activeQuestProvider()}"
+        questText.text = "${areaProvider()}  Lv ${state.stats.level}  XP ${state.stats.xp}/${state.stats.xpToNext}  ${activeQuestProvider()}"
+        logText.text = logProvider().joinToString("\n")
         menuText.text = buildString {
+            appendLine(areaProvider())
+            appendLine()
             appendLine("Quest")
             appendLine(activeQuestProvider())
             appendLine()

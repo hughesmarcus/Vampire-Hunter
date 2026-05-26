@@ -33,8 +33,9 @@ class GameScene : Scene() {
     override suspend fun SContainer.sceneInit() {
         state = saveRepository.loadOrDefault()
         if (!RookvaleNavigation.canStandAt(Point(state.playerX, state.playerY))) {
-            state.playerX = 335.0
-            state.playerY = 272.0
+            val start = campaignStartPoint(state.mapId)
+            state.playerX = start.x
+            state.playerY = start.y
         }
         tilemap = resourcesVfs[GameCatalog.areas[state.mapId]?.mapPath ?: GameCatalog.defaultArea.mapPath].readTiledMap(atlas = atlas)
         vampireSprites = resourcesVfs["vampire.ase"].readImageDataContainer(ASE.toProps(), atlas = atlas)
@@ -48,9 +49,13 @@ class GameScene : Scene() {
             val interactables = arrayListOf<WorldInteractable>()
             var facing = Direction.DOWN
             var menuOpen = false
+            var transitioningArea = false
             var messageTimer = 0.0
             var defeatRecoveryTimer = 0.0
             val input = EdgeInput(stage!!)
+            val huntLog = HuntLog()
+            huntLog.record("Entered ${areaTitle(state.mapId)}.")
+            huntLog.record("E interacts. Red gates move the campaign forward.")
 
             val cameraContainer = cameraContainer(
                 Size(views.actualVirtualWidth, 256),
@@ -84,13 +89,28 @@ class GameScene : Scene() {
             val ui = RpgUi(
                 root = this,
                 stateProvider = { state },
+                areaProvider = { areaTitle(state.mapId) },
                 activeQuestProvider = { questSystem.activeQuestTitle(state) },
-                inventoryProvider = { inventorySystem.describe(state) }
+                inventoryProvider = { inventorySystem.describe(state) },
+                logProvider = { huntLog.lines() }
             )
 
             fun flash(message: String) {
+                huntLog.record(message)
                 ui.setMessage(message)
                 messageTimer = 2.2
+            }
+
+            fun changeArea(areaId: String) {
+                if (transitioningArea) return
+                transitioningArea = true
+                this@GameScene.launch {
+                    saveRepository.save(state)
+                    sceneContainer.changeTo<GameScene>(
+                        transition = AlphaTransition,
+                        time = 0.35.seconds
+                    )
+                }
             }
 
             fun saveGame(message: String = "Game saved") {
@@ -155,7 +175,7 @@ class GameScene : Scene() {
                     ui.renderDialogue(null)
                 }
 
-                if (!menuOpen) {
+                if (!menuOpen && !transitioningArea) {
                     val direction = input.movementDirection()
                     if (direction != Direction.NONE) {
                         facing = direction
@@ -167,11 +187,12 @@ class GameScene : Scene() {
 
                     if (input.justPressed(Key.SPACE) && combat.tryDodge(state)) {
                         player.tryMoveInRookvale(tiledMapView, facing.dx * 26.0, facing.dy * 26.0)
+                        huntLog.record("Dodge.")
                     }
 
                     if (input.justPressed(Key.J)) {
                         val hits = combat.trySwordAttack(state, Point(player.x, player.y), facing, enemies.map { it.runtime })
-                        if (hits == 0) flash("The blade cuts only moonlight.")
+                        if (hits == 0) flash("The blade cuts only moonlight.") else flash("Saber hit x$hits.")
                     }
 
                     if (input.justPressed(Key.K)) {
@@ -193,7 +214,7 @@ class GameScene : Scene() {
                         if (action == null) {
                             flash("No one close enough to talk to.")
                         } else {
-                            handleInteraction(action, state, dialogueSystem, questSystem, inventorySystem, ::saveGame, ::flash)
+                            handleInteraction(action, state, dialogueSystem, questSystem, inventorySystem, ::saveGame, ::flash, ::changeArea)
                         }
                     }
 
@@ -249,6 +270,11 @@ class GameScene : Scene() {
         charactersLayer: Container,
         interactables: MutableList<WorldInteractable>
     ) {
+        if (state.mapId != "rookvale") {
+            spawnHauntedRoadInteractables(charactersLayer, interactables)
+            return
+        }
+
         charactersLayer.solidRect(10, 10, Colors["#7d4a24"]) {
             xy(378, 262)
         }
@@ -284,6 +310,31 @@ class GameScene : Scene() {
         )
     }
 
+    private fun Container.spawnHauntedRoadInteractables(
+        charactersLayer: Container,
+        interactables: MutableList<WorldInteractable>
+    ) {
+        charactersLayer.solidRect(12, 12, Colors["#20615a"]) {
+            xy(304, 246)
+        }
+        interactables += WorldInteractable(
+            id = "road_lantern",
+            type = InteractableType.SAVE,
+            position = Point(310, 252),
+            dialogueId = "save_lantern"
+        )
+
+        charactersLayer.solidRect(18, 10, Colors["#5e6b7d"]) {
+            xy(690, 224)
+        }
+        interactables += WorldInteractable(
+            id = "chapel_marker",
+            type = InteractableType.EVENT,
+            position = Point(699, 229),
+            dialogueId = "haunted_road_notice"
+        )
+    }
+
     private fun Container.spawnCampaignEnemies(
         charactersLayer: Container,
         enemies: MutableList<EnemyActor>
@@ -302,10 +353,15 @@ class GameScene : Scene() {
             enemies += EnemyActor(view, EnemyRuntime(def, position))
         }
 
-        addEnemy("blood_thrall", Point(434, 256))
-        addEnemy("road_stalker", Point(615, 246))
-        if ("act1_thrall_boss" !in state.defeatedBosses) {
-            addEnemy("act1_thrall_boss", Point(724, 244), bossSprite = true)
+        if (state.mapId == "haunted_road") {
+            addEnemy("road_stalker", Point(420, 258))
+            addEnemy("road_stalker", Point(615, 246))
+        } else {
+            addEnemy("blood_thrall", Point(434, 256))
+            addEnemy("road_stalker", Point(615, 246))
+            if ("act1_thrall_boss" !in state.defeatedBosses) {
+                addEnemy("act1_thrall_boss", Point(724, 244), bossSprite = true)
+            }
         }
     }
 }

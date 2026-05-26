@@ -210,6 +210,11 @@ object GameCatalog {
             id = "haunted_road_unlocked",
             speaker = "East Road Gate",
             lines = listOf("The ward splits open. Vera leaves Rookvale for the Haunted Road. Act II is unlocked.")
+        ),
+        "haunted_road_notice" to DialogueDefinition(
+            id = "haunted_road_notice",
+            speaker = "Roadside Chapel Marker",
+            lines = listOf("The chapel bell rings without a hand on the rope. Act II contracts will gather here.")
         )
     )
 
