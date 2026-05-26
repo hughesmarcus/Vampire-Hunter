@@ -1,0 +1,8 @@
+Top Down Shooter and Zombie
+Source: https://opengameart.org/content/top-down-shooter-and-zombie
+Files used:
+- player_32.png
+- zumbi_0.png
+License: CC0 1.0 Universal public domain dedication.
+
+These assets are used as the first-pass vampire hunter and monster sprites for the action RPG prototype.
